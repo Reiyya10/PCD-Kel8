@@ -1,0 +1,107 @@
+{
+  "sumber": "Tujuh file NPY asli yang diberikan Kelompok 8; sumber yang tercatat pada proposal adalah CDSE Sentinel-1 GRD. Metadata produk belum diverifikasi.",
+  "bbox_wgs84": [
+    98.762798,
+    3.498,
+    98.804083,
+    3.534581
+  ],
+  "kanal": [
+    "VV",
+    "dataMask"
+  ],
+  "grid_nominal_m": 10,
+  "records": [
+    {
+      "file": "banjir_20261031.npy",
+      "date_from_filename": "20261031",
+      "shape": [
+        404,
+        459,
+        2
+      ],
+      "dtype": "float32",
+      "sha256": "9924ca0867eea514e35265503fb7abe59eea16f3ef550f9f26afc7c040cc5732",
+      "product_id": null,
+      "actual_acquisition_utc": null
+    },
+    {
+      "file": "kering_20260808.npy",
+      "date_from_filename": "20260808",
+      "shape": [
+        404,
+        459,
+        2
+      ],
+      "dtype": "float32",
+      "sha256": "d4705083a9b79fad8ccadc885f7f4ab1fbaa5d9c146fdce331b95b4913a32276",
+      "product_id": null,
+      "actual_acquisition_utc": null
+    },
+    {
+      "file": "kering_20260820.npy",
+      "date_from_filename": "20260820",
+      "shape": [
+        404,
+        459,
+        2
+      ],
+      "dtype": "float32",
+      "sha256": "6b2d2c1bc17d17644c0831a80cae74017707e9d3c4208af1993701a21f9d20cb",
+      "product_id": null,
+      "actual_acquisition_utc": null
+    },
+    {
+      "file": "kering_20260901.npy",
+      "date_from_filename": "20260901",
+      "shape": [
+        404,
+        459,
+        2
+      ],
+      "dtype": "float32",
+      "sha256": "1fd68a89fff53833915a4eed51c7c99cc0c11ae42a30dd40383726e6ee33f83b",
+      "product_id": null,
+      "actual_acquisition_utc": null
+    },
+    {
+      "file": "kering_20260913.npy",
+      "date_from_filename": "20260913",
+      "shape": [
+        404,
+        459,
+        2
+      ],
+      "dtype": "float32",
+      "sha256": "fdd1800707640ab82098036d185f91f96fa8c3672c7e864054523fc7c25b2cc6",
+      "product_id": null,
+      "actual_acquisition_utc": null
+    },
+    {
+      "file": "sebelum_20261025.npy",
+      "date_from_filename": "20261025",
+      "shape": [
+        404,
+        459,
+        2
+      ],
+      "dtype": "float32",
+      "sha256": "5532423d98d6630afa34509039f3500ea53495380756f9cc73a38a3c383962cf",
+      "product_id": null,
+      "actual_acquisition_utc": null
+    },
+    {
+      "file": "surut_20261106.npy",
+      "date_from_filename": "20261106",
+      "shape": [
+        404,
+        459,
+        2
+      ],
+      "dtype": "float32",
+      "sha256": "5a1533b0affd52a2cbe1777dd730078e3add16a9eb838525bdf27d26bc0d4dcc",
+      "product_id": null,
+      "actual_acquisition_utc": null
+    }
+  ]
+}

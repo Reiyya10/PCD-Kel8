@@ -1,0 +1,39 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "Bingkai studi BBox Deli Tua (bukan batas administratif)",
+        "sumber": "Koordinat BBox dari skrip akuisisi proyek"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              98.762798,
+              3.498
+            ],
+            [
+              98.804083,
+              3.498
+            ],
+            [
+              98.804083,
+              3.534581
+            ],
+            [
+              98.762798,
+              3.534581
+            ],
+            [
+              98.762798,
+              3.498
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
