@@ -1,0 +1,2 @@
+-r requirements.txt
+sentinelhub>=3.9
