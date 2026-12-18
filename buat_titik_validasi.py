@@ -1,79 +1,38 @@
-import matplotlib.pyplot as plt
+"""Membuat 150 titik proxy dan template acak independen (tanpa mengarang ground truth)."""
+import argparse
+from pathlib import Path
 import numpy as np
-import pandas as pd  # jika belum ada: pip install pandas
+from analisis_lengkap import DATES,locate,to_db,make_samples,write_csv,polygon_mask,EVENT
+from analysis_extensions import independent_template
+from grid import points_geojson
 
-# 1. Muat citra sebelum (25 Okt) dan puncak banjir (31 Okt) lalu ubah ke dB
-sebelum = np.load('sebelum_20261025.npy')[:, :, 0]
-banjir = np.load('banjir_20261031.npy')[:, :, 0]
-kering = np.load('kering_20260913.npy')[:, :, 0]
+def buat(data_dir,out,aoi=None):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    data_dir=Path(data_dir);out=Path(out);out.mkdir(parents=True,exist_ok=True)
+    raw={k:to_db(np.load(locate(data_dir,k),allow_pickle=False)) for k,_ in DATES}
+    valid=np.logical_and.reduce([np.isfinite(x) for x in raw.values()])
+    if aoi:valid &= polygon_mask(aoi,valid.shape)
+    if not valid.any():raise ValueError("Tidak ada piksel valid bersama di AOI")
+    samples=make_samples(raw,valid);independent=independent_template(valid)
+    fields=["id_titik","baris_y","kolom_x","db_sebelum","db_banjir","selisih_db",
+            "label_proxy","label_verifikasi","sumber_referensi"]
+    write_csv(out/"titik_validasi.csv",samples,fields)
+    write_csv(out/"titik_validasi_independen_template.csv",independent,list(independent[0]))
+    if samples:points_geojson(out/"titik_proxy.geojson",samples,valid.shape)
+    points_geojson(out/"titik_independen.geojson",independent,valid.shape)
+    fig,ax=plt.subplots(figsize=(7,7));ax.imshow(np.where(valid,raw[EVENT],np.nan),cmap="gray",vmin=-25,vmax=0)
+    for lab,color,title in [(1,"cyan","Kandidat genangan"),(0,"yellow","Kandidat bukan genangan")]:
+        pts=[r for r in samples if r["label_proxy"]==lab]
+        ax.scatter([r["kolom_x"] for r in pts],[r["baris_y"] for r in pts],s=14,c=color,label=f"{title} ({len(pts)})")
+    ax.set_title(f"{len(samples)} titik proxy — belum validasi independen");ax.axis("off");ax.legend(loc="lower left")
+    fig.tight_layout();fig.savefig(out/"sebaran_titik_validasi.png",dpi=160);plt.close(fig)
+    print(f"{len(samples)} titik proxy dan {len(independent)} titik acak independen (label kosong) tersedia di {out}")
 
-to_db = lambda arr: 10 * np.log10(np.clip(arr, 1e-6, None))
-sebelum_db = to_db(sebelum)
-banjir_db = to_db(banjir)
-kering_db = to_db(kering)
-
-# Hitung selisih backscatter (banjir - sebelum)
-selisih_db = banjir_db - sebelum_db
-
-# 2. Ambil kandidat acak terstratifikasi (75 banjir, 75 bukan banjir)
-np.random.seed(42)  # Supaya hasil acaknya konsisten jika dijalankan ulang
-
-# Kandidat genangan baru: gelap saat banjir (<-14 dB), turun >3 dB dari sebelum, dan bukan sungai permanen (kering >-14 dB)
-kandidat_banjir = np.argwhere(
-    (banjir_db < -14.0) & (selisih_db < -3.0) & (kering_db > -14.0)
-)
-# Kandidat bukan genangan: tidak mengalami penurunan drastis (selisih > -1.5 dB)
-kandidat_non_banjir = np.argwhere(selisih_db > -1.5)
-
-idx_b = kandidat_banjir[
-    np.random.choice(len(kandidat_banjir), 75, replace=False)
-]
-idx_nb = kandidat_non_banjir[
-    np.random.choice(len(kandidat_non_banjir), 75, replace=False)
-]
-
-# 3. Gabungkan ke tabel DataFrame dan simpan ke CSV
-data_titik = []
-for i, (r, c) in enumerate(idx_b, start=1):
-  data_titik.append({
-      'id_titik': f'B_{i:02d}',
-      'baris_y': r,
-      'kolom_x': c,
-      'db_sebelum': round(float(sebelum_db[r, c]), 2),
-      'db_banjir': round(float(banjir_db[r, c]), 2),
-      'selisih_db': round(float(selisih_db[r, c]), 2),
-      'label_validasi': 1,  # 1 = Genangan Banjir
-  })
-
-for i, (r, c) in enumerate(idx_nb, start=1):
-  data_titik.append({
-      'id_titik': f'NB_{i:02d}',
-      'baris_y': r,
-      'kolom_x': c,
-      'db_sebelum': round(float(sebelum_db[r, c]), 2),
-      'db_banjir': round(float(banjir_db[r, c]), 2),
-      'selisih_db': round(float(selisih_db[r, c]), 2),
-      'label_validasi': 0,  # 0 = Bukan Genangan
-  })
-
-df = pd.DataFrame(data_titik)
-df.to_csv('titik_validasi.csv', index=False)
-print('Berhasil membuat 150 titik validasi di file: titik_validasi.csv')
-
-# 4. Visualisasikan sebaran 150 titik di atas citra puncak banjir untuk verifikasi manual
-plt.figure(figsize=(8, 7))
-plt.imshow(banjir_db, cmap='gray', vmin=-25, vmax=0)
-plt.scatter(
-    idx_b[:, 1], idx_b[:, 0], c='cyan', s=18, label='Genangan Banjir (1) [n=75]'
-)
-plt.scatter(
-    idx_nb[:, 1],
-    idx_nb[:, 0],
-    c='yellow',
-    s=18,
-    label='Bukan Genangan (0) [n=75]',
-)
-plt.title('Sebaran 150 Titik Sampel Validasi pada Citra Puncak Banjir')
-plt.legend(loc='upper right')
-plt.savefig('sebaran_titik_validasi.png', dpi=150, bbox_inches='tight')
-print('Peta sebaran titik disimpan sebagai: sebaran_titik_validasi.png')
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--data-dir",type=Path,default=Path("."))
+    p.add_argument("--output",type=Path,default=Path("."))
+    p.add_argument("--aoi",type=Path)
+    a=p.parse_args();buat(a.data_dir,a.output,a.aoi)

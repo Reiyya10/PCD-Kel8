@@ -1,33 +1,33 @@
-import matplotlib.pyplot as plt
+"""Cek data dan visualisasi empat fase (versi lengkap dari skrip awal GitHub)."""
+import argparse
+from pathlib import Path
 import numpy as np
+from analisis_lengkap import DATES,locate,to_db
 
-# 1. Memuat data array dari file .npy (pastikan nama file surut_20261106.npy)
-kering = np.load('kering_20260913.npy')[:, :, 0]
-sebelum = np.load('sebelum_20261025.npy')[:, :, 0]
-banjir = np.load('banjir_20261031.npy')[:, :, 0]
-surut = np.load('surut_20261106.npy')[:, :, 0]
+def cek(data_dir,out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    data={}
+    for k,_ in DATES:
+        a=np.load(locate(Path(data_dir),k),allow_pickle=False)
+        z=to_db(a);v=np.isfinite(z)
+        data[k]=z
+        print(f"{k:20s} shape={a.shape} dtype={a.dtype} dataMask kosong={(a[...,1]<=0).mean()*100:.2f}% | median VV={np.median(z[v]):.2f} dB")
+    out=Path(out);out.parent.mkdir(parents=True,exist_ok=True)
+    fig,axes=plt.subplots(1,4,figsize=(14,4.1))
+    fig.subplots_adjust(left=.035,right=.88,top=.79,bottom=.15,wspace=.15)
+    for ax,(k,title) in zip(axes,DATES[3:]):
+        im=ax.imshow(data[k],cmap="gray",vmin=-25,vmax=0);ax.set_title(title);ax.axis("off")
+    fig.colorbar(im,cax=fig.add_axes([.91,.16,.014,.61]),label="VV (dB)")
+    fig.suptitle("Dinamika multitemporal Deli Tua | Sentinel-1 GRD")
+    fig.text(.02,.02,"Contains modified Copernicus Sentinel data 2026",fontsize=9)
+    fig.savefig(out,dpi=160);plt.close(fig)
+    print("Tersimpan:",out)
+    return data
 
-# 2. Konversi skala linear ke desibel (dB) untuk visualisasi
-to_db = lambda arr: 10 * np.log10(np.clip(arr, 1e-6, None))
-citra_list = [
-    ('Kondisi Kering (13 Sep 2026)', to_db(kering)),
-    ('Sebelum Banjir (25 Okt 2026)', to_db(sebelum)),
-    ('Puncak Banjir (31 Okt 2026)', to_db(banjir)),
-    ('Kondisi Surut (06 Nov 2026)', to_db(surut)),
-]
-
-# 3. Simpan gambar perbandingan 4 fase
-fig, axes = plt.subplots(1, 4, figsize=(16, 4.5))
-for ax, (judul, img) in zip(axes, citra_list):
-  im = ax.imshow(img, cmap='gray', vmin=-25, vmax=0)
-  ax.set_title(judul, fontsize=10)
-  ax.axis('off')
-
-fig.colorbar(im, ax=axes.ravel().tolist(), label='Backscatter VV (dB)', shrink=0.8)
-plt.suptitle(
-    'Dinamika Multitemporal Banjir Kecamatan Deli Tua (Sentinel-1'
-    ' GRD)\nContains modified Copernicus Sentinel data 2026',
-    fontsize=11,
-)
-plt.savefig('gambar_2_1_dinamika_banjir.png', dpi=300, bbox_inches='tight')
-print('Berhasil disimpan: gambar_2_1_dinamika_banjir.png')
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--data-dir",type=Path,default=Path("."))
+    p.add_argument("--output",type=Path,default=Path("gambar/gambar_2_1_dinamika_banjir.png"))
+    a=p.parse_args();cek(a.data_dir,a.output)
